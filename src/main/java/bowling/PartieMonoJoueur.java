@@ -1,60 +1,88 @@
 package bowling;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Cette classe a pour but d'enregistrer le nombre de quilles abattues lors des
- * lancers successifs d'<b>un seul et même</b> joueur, et de calculer le score
- * final de ce joueur
+ * Une partie de bowling pour un seul joueur : 10 tours,
+ * dont les 9 premiers sont des {@link TourNormal} et le dernier un {@link DernierTour}.
  */
 public class PartieMonoJoueur {
 
-	/**
-	 * Constructeur
-	 */
-	public PartieMonoJoueur() {
-	}
+    /** Nombre de tours d'une partie. */
+    private static final int NOMBRE_DE_TOURS = 10;
 
-	/**
-	 * Cette méthode doit être appelée à chaque lancer de boule
-	 *
-	 * @param nombreDeQuillesAbattues le nombre de quilles abattues lors de ce lancer
-	 * @throws IllegalStateException si la partie est terminée
-	 * @return vrai si le joueur doit lancer à nouveau pour continuer son tour, faux sinon	
-	 */
-	public boolean enregistreLancer(int nombreDeQuillesAbattues) {
-		throw new UnsupportedOperationException("Pas encore implémenté");
-	}
+    private final List<Tour> tours = new ArrayList<>();
 
-	/**
-	 * Cette méthode donne le score du joueur.
-	 * Si la partie n'est pas terminée, on considère que les lancers restants
-	 * abattent 0 quille.
-	 * @return Le score du joueur
-	 */
-	public int score() {
-		throw new UnsupportedOperationException("Pas encore implémenté");
-	}
+    /** Indice (à partir de 0) du tour en cours. */
+    private int indiceTourCourant = 0;
 
-	/**
-	 * @return vrai si la partie est terminée pour ce joueur, faux sinon
-	 */
-	public boolean estTerminee() {
-		throw new UnsupportedOperationException("Pas encore implémenté");
-	}
+    /**
+     * Constructeur : crée les 10 tours et les chaîne entre eux.
+     */
+    public PartieMonoJoueur() {
+        for (int i = 0; i < NOMBRE_DE_TOURS - 1; i++) {
+            tours.add(new TourNormal());
+        }
+        tours.add(new DernierTour());
+        for (int i = 0; i < NOMBRE_DE_TOURS - 1; i++) {
+            tours.get(i).setSuivant(tours.get(i + 1));
+        }
+    }
 
+    /**
+     * Enregistre le résultat d'un lancer du joueur.
+     *
+     * @param nombreDeQuillesAbattues nombre de quilles abattues par ce lancer
+     * @return vrai si le joueur doit lancer à nouveau dans le tour courant,
+     *         faux si le tour est terminé (ou la partie)
+     * @throws IllegalStateException    si la partie est terminée
+     * @throws IllegalArgumentException si le nombre de quilles est impossible
+     */
+    public boolean enregistreLancer(int nombreDeQuillesAbattues) {
+        if (estTerminee()) {
+            throw new IllegalStateException("La partie est terminée");
+        }
+        Tour tour = tours.get(indiceTourCourant);
+        tour.enregistreLancer(nombreDeQuillesAbattues);
+        if (tour.estTermine()) {
+            indiceTourCourant++;
+            return false;
+        }
+        return true;
+    }
 
-	/**
-	 * @return Le numéro du tour courant [1..10], ou 0 si le jeu est fini
-	 */
-	public int numeroTourCourant() {
-		throw new UnsupportedOperationException("Pas encore implémenté");
-	}
+    /**
+     * @return le score total à ce point de la partie
+     *         (les lancers à venir sont considérés comme abattant 0 quille)
+     */
+    public int score() {
+        int total = 0;
+        for (Tour tour : tours) {
+            total += tour.score();
+        }
+        return total;
+    }
 
-	/**
-	 * @return Le numéro du prochain lancer pour tour courant [1..3], ou 0 si le jeu
-	 *         est fini
-	 */
-	public int numeroProchainLancer() {
-		throw new UnsupportedOperationException("Pas encore implémenté");
-	}
+    /**
+     * @return vrai si les 10 tours sont terminés
+     */
+    public boolean estTerminee() {
+        return indiceTourCourant >= NOMBRE_DE_TOURS;
+    }
 
+    /**
+     * @return le numéro du tour courant (1 à 10), ou 0 si la partie est terminée
+     */
+    public int numeroTourCourant() {
+        return estTerminee() ? 0 : indiceTourCourant + 1;
+    }
+
+    /**
+     * @return le numéro du prochain lancer dans le tour courant (1, 2 ou 3),
+     *         ou 0 si la partie est terminée
+     */
+    public int numeroProchainLancer() {
+        return estTerminee() ? 0 : tours.get(indiceTourCourant).nombreDeLancers() + 1;
+    }
 }
